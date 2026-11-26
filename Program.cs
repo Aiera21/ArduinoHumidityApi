@@ -1,25 +1,41 @@
-﻿HumiditySensor humiditySensor1 = new HumiditySensor();
-humiditySensor1.Name = "sigma1";
-humiditySensor1.CurrentValue = 101;
+﻿var builder = WebApplication.CreateBuilder(args);
+var app = builder.Build();
 
-HumiditySensor humiditySensor2 = new HumiditySensor();
-humiditySensor2.Name = "sigma2";
-humiditySensor2.CurrentValue = 29;
-
-HumiditySensor humiditySensor3 = new HumiditySensor();
-humiditySensor3.Name = "sigma3";
-humiditySensor3.CurrentValue = 71;
-
-List<HumiditySensor> myGarden = new List<HumiditySensor>();
-myGarden.Add(humiditySensor1);
-myGarden.Add(humiditySensor2);
-myGarden.Add(humiditySensor3);
-
-foreach (HumiditySensor alfa in myGarden)
+app.MapGet("/sensor", () =>
 {
-    alfa.CheckStatus();
-    Console.WriteLine($"Датчик {alfa.Name}, необходимость полива: {alfa.IsPumpRequired}");
-}
+    HumiditySensor humiditySensor1 = new HumiditySensor();
+    humiditySensor1.Name = "sigma1";
+    humiditySensor1.CurrentValue = 101;
+    humiditySensor1.CheckStatus();
+    return humiditySensor1;
+});
+
+app.MapGet("/garden", () =>
+{
+    HumiditySensor humiditySensor2 = new HumiditySensor();
+    humiditySensor2.Name = "sigma2";
+    humiditySensor2.CurrentValue = 29;
+
+    HumiditySensor humiditySensor3 = new HumiditySensor();
+    humiditySensor3.Name = "sigma3";
+    humiditySensor3.CurrentValue = 71;
+    
+    List<HumiditySensor> sensorList = new List<HumiditySensor>();
+    sensorList.Add(humiditySensor2);
+    sensorList.Add(humiditySensor3);
+
+    foreach(HumiditySensor alfa in sensorList)
+    {
+        alfa.CheckStatus();
+    }
+    
+    return sensorList;
+});
+
+
+app.Run();
+
+
 
 class HumiditySensor
 {
