@@ -1,4 +1,11 @@
-﻿var builder = WebApplication.CreateBuilder(args);
+﻿using Microsoft.EntityFrameworkCore;
+using Models;
+using Data;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddDbContext<GardenDbContext>(
+    options => options.UseSqlite("Data Source=garden.db")
+);
 var app = builder.Build();
 
 HumiditySensor humiditySensor2 = new HumiditySensor();
@@ -123,41 +130,7 @@ HumiditySensor? FindSensor(string name)
     return null;
 }
 
-class HumiditySensor
-{
-    public string Name { get; set; } = "";
-    public double CurrentValue { get; set; }
-    public bool IsPumpRequired { get; set; }
-    public bool IsActive { get; set; } = true;
 
-    public void CheckStatus()
-    {
-        if (CurrentValue < 0 || CurrentValue > 100)
-        {
-            Console.WriteLine("Ошибка датчика");  
-        } 
-        else if (CurrentValue < 30)
-        {
-            Console.WriteLine("Включить полив");
-            IsPumpRequired = true;
-        }
-        else if (CurrentValue <=70)
-        {
-            Console.WriteLine("Влажность в норме");
-            IsPumpRequired = false;
-        }
-        else if (CurrentValue >=90)
-        {
-            Console.WriteLine("ВНИМАНИЕ! Опасность затопления!");
-            IsPumpRequired = false;
-        }
-        else 
-        {
-            Console.WriteLine("Слишком влажно");
-            IsPumpRequired = false;
-        }
-    }
-}
 
 record CreateSensorRequest(string Name, double CurrentValue);
 record UpdateSensorRequest(double CurrentValue);
