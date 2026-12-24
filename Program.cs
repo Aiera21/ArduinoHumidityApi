@@ -8,33 +8,36 @@ builder.Services.AddDbContext<GardenDbContext>(
 );
 var app = builder.Build();
 
-HumiditySensor humiditySensor2 = new HumiditySensor();
-humiditySensor2.Name = "sigma2";
-humiditySensor2.CurrentValue = 29;
 
-HumiditySensor humiditySensor3 = new HumiditySensor();
-humiditySensor3.Name = "sigma3";
-humiditySensor3.CurrentValue = 71;
+using (var scope = app.Services.CreateScope()) {
+    var db = scope.ServiceProvider.GetRequiredService<GardenDbContext>();
 
-List<HumiditySensor> sensorList = new List<HumiditySensor>();
-sensorList.Add(humiditySensor2);
-sensorList.Add(humiditySensor3);
+    if (!db.HumiditySensors.Any())
+    {
+        HumiditySensor humiditySensor2 = new HumiditySensor();
+        humiditySensor2.Name = "sigma2";
+        humiditySensor2.CurrentValue = 29;
+        humiditySensor2.CheckStatus();
 
-List<HumiditySensor> archiveList = new List<HumiditySensor>();
+        HumiditySensor humiditySensor3 = new HumiditySensor();
+        humiditySensor3.Name = "sigma3";
+        humiditySensor3.CurrentValue = 71;
+        humiditySensor3.CheckStatus();
 
-foreach(HumiditySensor alfa in sensorList)
-{
-    alfa.CheckStatus();
+        db.HumiditySensors.AddRange(humiditySensor2, humiditySensor3);
+        await db.SaveChangesAsync();
+    }
 }
 
-app.MapGet("/garden", () =>
+
+app.MapGet("/garden", async (GardenDbContext db) =>
 {    
-    return Results.Ok(sensorList);
+    return Results.Ok(await db.HumiditySensors.ToListAsync());
 });
 
-app.MapGet("/garden/{name}", (string name) =>
+app.MapGet("/garden/{name}", async (string name, GardenDbContext db) =>
 {    
-    HumiditySensor? sensor = FindSensor(name);
+    HumiditySensor? sensor = await db.HumiditySensors.FirstOrDefaultAsync(s => s.Name == name);
 
     if (sensor == null)
         return Results.NotFound("Сенсор не найден");
@@ -42,13 +45,13 @@ app.MapGet("/garden/{name}", (string name) =>
     return Results.Ok(sensor);
 });
 
-app.MapPost("/garden", (CreateSensorRequest request) =>
+app.MapPost("/garden", async (CreateSensorRequest request, GardenDbContext db) =>
 {
     if (string.IsNullOrWhiteSpace(request.Name))
     {
         return Results.BadRequest("Имя сенсора не может быть пустым");
     }
-    if (FindSensor(request.Name) != null)
+    if (db.HumiditySensors.FirstOrDefault(s => s.Name == request.Name) != null)
     {
         return Results.Conflict("Сенсор с таким именем уже существует");
     }
@@ -60,17 +63,18 @@ app.MapPost("/garden", (CreateSensorRequest request) =>
     newSensor.Name = request.Name;
     newSensor.CurrentValue = request.CurrentValue;
     newSensor.CheckStatus();
-    sensorList.Add(newSensor);
+    db.HumiditySensors.Add(newSensor);
+    await db.SaveChangesAsync();
     return Results.Ok(newSensor);
 });
 
-app.MapPut("/garden/{name}", (string name, UpdateSensorRequest request) =>
+app.MapPut("/garden/{name}", async (string name, UpdateSensorRequest request, GardenDbContext db) =>
 {
     if (request.CurrentValue < 0 || request.CurrentValue > 100)
     {
         return Results.BadRequest("Значение влажности должно быть в диапазоне от 0 до 100");
     }
-    HumiditySensor? sensor = FindSensor(name);
+    HumiditySensor? sensor = await db.HumiditySensors.FirstOrDefaultAsync(s => s.Name == name);
     if (sensor == null)
         return Results.NotFound("Сенсор не найден");
     if (sensor.IsActive == false)
@@ -80,56 +84,48 @@ app.MapPut("/garden/{name}", (string name, UpdateSensorRequest request) =>
 
     sensor.CurrentValue = request.CurrentValue;
     sensor.CheckStatus();
+    await db.SaveChangesAsync();
     return Results.Ok(sensor);
 });
 
-app.MapPatch("/garden/{name}/status", (string name, UpdateStatusRequest request) => 
+app.MapPatch("/garden/{name}/status", async (string name, UpdateStatusRequest request, GardenDbContext db) =>
 {
-    HumiditySensor? sensor = FindSensor(name);
+    HumiditySensor? sensor = await db.HumiditySensors.FirstOrDefaultAsync(s => s.Name == name);
     if (sensor == null)
         return Results.NotFound("Сенсор не найден");
     if (sensor.IsActive == request.IsActive)
         return Results.BadRequest("Сенсор уже находится в " + (request.IsActive ? "активном" : "неактивном") + " состоянии");
     sensor.IsActive = request.IsActive;
+    await db.SaveChangesAsync();
     return Results.Ok(sensor);
 });
 
-app.MapDelete("/garden/{name}", (string name) =>
+app.MapDelete("/garden/{name}", async (string name, GardenDbContext db) =>
 {
-    HumiditySensor? sensor = FindSensor(name);
+    HumiditySensor? sensor = await db.HumiditySensors.FirstOrDefaultAsync(s => s.Name == name);
+
     if (sensor == null)
         return Results.NotFound("Сенсор не найден");
     
     sensor.IsActive = false;
     sensor.IsPumpRequired = false;
-    sensorList.Remove(sensor);
-    archiveList.Add(sensor);
+    db.HumiditySensors.Remove(sensor);
+    var archived = new ArchivedSensor {
+        Name = sensor.Name,
+        LastCurrentValue = sensor.CurrentValue
+    };
+
+    db.ArchivedSensors.Add(archived);
+    await db.SaveChangesAsync();
     return Results.Ok($"Сенсор {name} был перенесен в архив");
 });
 
-app.MapGet("/archive", () =>
+app.MapGet("/archive", async (GardenDbContext db) =>
 {
-    return Results.Ok(archiveList);
+    return Results.Ok(await db.ArchivedSensors.ToListAsync());
 });
 
 app.Run();
-
-
-
-
-
-HumiditySensor? FindSensor(string name)
-{
-    foreach (HumiditySensor a in sensorList)
-    {
-        if (a.Name == name)
-        {
-            return a;
-        }
-    }
-    return null;
-}
-
 
 
 record CreateSensorRequest(string Name, double CurrentValue);
