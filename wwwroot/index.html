@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arduino Humidity API</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <h1>Мониторинг датчиков влажности</h1>
+    <div id="sensors"></div>
+    <button id="refreshBtn" type="button">Обновить</button>
+
+    <form id="createForm">
+        <input type="text" id="sensorName" placeholder="Введите имя датчика">
+        <input type="text" id="sensorValue" placeholder="Текущее значение (0-100)">
+        <button type="submit">Добавить</button>
+        <div id="message"></div>
+    </form>
+
+    <script src="/general.js"></script>
+</body>
+</html>

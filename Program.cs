@@ -8,6 +8,10 @@ builder.Services.AddDbContext<GardenDbContext>(
 );
 var app = builder.Build();
 
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
+
 
 using (var scope = app.Services.CreateScope()) {
     var db = scope.ServiceProvider.GetRequiredService<GardenDbContext>();
