@@ -1,3 +1,4 @@
+const messageText = document.getElementById('message');
 //Обновление и вывод информации о датчике на странице
 async function loadSensors() {
     const response = await fetch('/garden');
@@ -7,6 +8,28 @@ async function loadSensors() {
     for (const sensor of sensorsJson) {
         const item = document.createElement('div');
         const deleteBtn = document.createElement('button');
+        const toggleBtn = document.createElement('button');
+        toggleBtn.textContent = sensor.isActive ? 'off' : 'on';
+
+        //Активность датчика
+        toggleBtn.addEventListener('click', async () => {
+            const patchResponse = await fetch(`/garden/${sensor.name}/status`, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ isActive: !sensor.isActive })
+            });
+                
+            if(!patchResponse.ok) {
+                const errorText = await patchResponse.text();
+                messageText.textContent = errorText;
+            } else {
+                messageText.textContent = '';
+                await loadSensors();
+            }
+        });
+
         //Перемещение датчика в архив
         deleteBtn.textContent = 'Переместить в архив';
         deleteBtn.addEventListener('click', async () => {
@@ -15,6 +38,7 @@ async function loadSensors() {
         });
 
         item.textContent = `${sensor.name}, ${sensor.currentValue}, ${sensor.isPumpRequired}, ${sensor.isActive}`;
+        item.appendChild(toggleBtn);
         item.appendChild(deleteBtn);
         sensors.appendChild(item);
     }
@@ -31,14 +55,13 @@ createForm.addEventListener('submit', async (event) => {
 
     const sensorName = document.getElementById('sensorName').value;
     const sensorValue = Number(document.getElementById('sensorValue').value);
-    const messageText = document.getElementById('message');
     const response = await fetch('/garden', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json'
         },
         body: JSON.stringify({ name: sensorName, currentValue: sensorValue })
-    })
+    });
     
     if (!response.ok) {
         const errorText = await response.text();
@@ -49,3 +72,6 @@ createForm.addEventListener('submit', async (event) => {
         await loadSensors();
     }
 });
+
+
+

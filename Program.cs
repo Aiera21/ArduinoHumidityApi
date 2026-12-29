@@ -8,14 +8,14 @@ builder.Services.AddDbContext<GardenDbContext>(
 );
 var app = builder.Build();
 
-app.UseDefaultFiles();
 app.UseStaticFiles();
 
 
-
+//Инициализация базы данных
 using (var scope = app.Services.CreateScope()) {
     var db = scope.ServiceProvider.GetRequiredService<GardenDbContext>();
 
+    //Создание начальных датчиков, если база данных пуста
     if (!db.HumiditySensors.Any())
     {
         HumiditySensor humiditySensor2 = new HumiditySensor();
@@ -33,12 +33,16 @@ using (var scope = app.Services.CreateScope()) {
     }
 }
 
+//Пересылка к местоположению файла html
+app.MapGet("/", () => Results.Redirect("/html/index.html"));
 
+//Получение всех датчиков
 app.MapGet("/garden", async (GardenDbContext db) =>
 {    
     return Results.Ok(await db.HumiditySensors.ToListAsync());
 });
 
+//Получение датчика по имени
 app.MapGet("/garden/{name}", async (string name, GardenDbContext db) =>
 {    
     HumiditySensor? sensor = await db.HumiditySensors.FirstOrDefaultAsync(s => s.Name == name);
@@ -49,6 +53,7 @@ app.MapGet("/garden/{name}", async (string name, GardenDbContext db) =>
     return Results.Ok(sensor);
 });
 
+//Добавление нового датчика
 app.MapPost("/garden", async (CreateSensorRequest request, GardenDbContext db) =>
 {
     if (string.IsNullOrWhiteSpace(request.Name))
@@ -72,6 +77,7 @@ app.MapPost("/garden", async (CreateSensorRequest request, GardenDbContext db) =
     return Results.Ok(newSensor);
 });
 
+//Обновление показаний влажности датчика
 app.MapPut("/garden/{name}", async (string name, UpdateSensorRequest request, GardenDbContext db) =>
 {
     if (request.CurrentValue < 0 || request.CurrentValue > 100)
@@ -92,6 +98,7 @@ app.MapPut("/garden/{name}", async (string name, UpdateSensorRequest request, Ga
     return Results.Ok(sensor);
 });
 
+//Обновление статуса датчика
 app.MapPatch("/garden/{name}/status", async (string name, UpdateStatusRequest request, GardenDbContext db) =>
 {
     HumiditySensor? sensor = await db.HumiditySensors.FirstOrDefaultAsync(s => s.Name == name);
@@ -104,6 +111,7 @@ app.MapPatch("/garden/{name}/status", async (string name, UpdateStatusRequest re
     return Results.Ok(sensor);
 });
 
+//Перемещение датчика в архив
 app.MapDelete("/garden/{name}", async (string name, GardenDbContext db) =>
 {
     HumiditySensor? sensor = await db.HumiditySensors.FirstOrDefaultAsync(s => s.Name == name);
@@ -124,6 +132,7 @@ app.MapDelete("/garden/{name}", async (string name, GardenDbContext db) =>
     return Results.Ok($"Сенсор {name} был перенесен в архив");
 });
 
+//Получение датчиков из архива
 app.MapGet("/archive", async (GardenDbContext db) =>
 {
     return Results.Ok(await db.ArchivedSensors.ToListAsync());
