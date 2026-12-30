@@ -37,7 +37,7 @@ async function loadSensors() {
             await loadSensors();
         });
 
-        item.textContent = `${sensor.name}, ${sensor.currentValue}, ${sensor.isPumpRequired}, ${sensor.isActive}`;
+        item.textContent = `Имя: ${sensor.name}, Влажность: ${sensor.currentValue}%, Полив: ${sensor.isPumpRequired ? `нужен` : `не нужен`}, Состояние полива: ${sensor.isActive ? `вкл` : `выкл`}`;
         item.appendChild(toggleBtn);
         item.appendChild(deleteBtn);
         sensors.appendChild(item);

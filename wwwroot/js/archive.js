@@ -9,7 +9,7 @@ async function loadArchiveSensors() {
 
     for (const sensor of sensorsJson) {
         const item = document.createElement('div');
-        item.textContent = `${sensor.name}, ${sensor.lastCurrentValue}`;
+        item.textContent = `Имя: ${sensor.name}, Последнее значение влажности: ${sensor.lastCurrentValue}%`;
         archiveSensors.appendChild(item);
     }
 }
